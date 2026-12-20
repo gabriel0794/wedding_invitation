@@ -1,0 +1,16 @@
+@import url('https://fonts.googleapis.com/css2?family=Allura&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-ivory: #fbf9f4;
+  --color-ink: #354b4d;
+  --color-accent: #a0e0ef;
+  --font-serif: Georgia, "Times New Roman", serif;
+}
+
+@layer base {
+  :root { color: #354b4d; background: #fbf9f4; font-family: Arial, Helvetica, sans-serif; font-synthesis: none; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-width: 320px; min-height: 100vh; min-height: 100svh; }
+  button { font: inherit; }
+}
