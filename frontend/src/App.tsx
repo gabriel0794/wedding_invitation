@@ -42,7 +42,9 @@ const groomsmen = [
   'Elje M. Paculba', 'Reymond A. Ranque', 'Paul Joseph B. Baanan',
   'Iñigo V. Doble', 'Jomar E. Doble', 'Jason Venz E. Doble',
 ]
-const ringBearers = ['Zhed Doble', 'Gamaliel Davie Pestano', 'Zedekiah Zion Pestano']
+const ringBearers = ['Gamaliel Davie Pestano']
+const bibleBearer=['Zedekiah Zion Pestano']
+const coinBearer= ['Zhed Doble']
 const flowerGirls = ['Zafirah Zoey Doble', 'Hannah Elisha L. Lira', 'Zoey Gail Pimentel']
 
 function getTimeLeft() {
@@ -80,6 +82,7 @@ function App() {
   const [timeLeft, setTimeLeft] = useState(getTimeLeft)
   const [paymentQr, setPaymentQr] = useState<'gcash' | 'maribank' | 'gotyme' | null>(null)
   const [rsvpName, setRsvpName] = useState('')
+  const [rsvpSheet, setRsvpSheet] = useState<'special' | 'guest' | null>(null)
   const [rsvpError, setRsvpError] = useState('')
   const [rsvpStep, setRsvpStep] = useState<'name' | 'choice' | 'submitted'>('name')
   const [rsvpSubmitting, setRsvpSubmitting] = useState(false)
@@ -108,13 +111,23 @@ function App() {
     setRsvpError('')
 
     try {
-      const response = await fetch(`${specialGuestsApiUrl}?action=guest&name=${encodeURIComponent(name)}`)
-      const result = await response.json() as { ok?: boolean; found?: boolean; error?: string }
-
-      if (!response.ok || !result.ok || !result.found) {
-        throw new Error(result.error || 'Your name is not on the special guest list.')
+      const lookupGuest = async (sheet: 'special' | 'guest') => {
+        const response = await fetch(`${specialGuestsApiUrl}?action=guest&sheet=${sheet}&name=${encodeURIComponent(name)}`)
+        const result = await response.json() as { ok?: boolean; found?: boolean; sheetName?: string; error?: string }
+        if (!response.ok || !result.ok) {
+          throw new Error(result.error || 'We could not check your name. Please try again.')
+        }
+        return { ...result, sheetName: result.sheetName || (sheet === 'guest' ? 'Guests' : 'Sheet1') }
       }
 
+      const specialGuest = await lookupGuest('special')
+      const result = specialGuest.found ? specialGuest : await lookupGuest('guest')
+
+      if (!result.found) {
+        throw new Error(result.error || 'Your name is not on the guest list.')
+      }
+
+      setRsvpSheet(result.sheetName === 'Guests' ? 'guest' : 'special')
       setRsvpStep('choice')
     } catch (error) {
       setRsvpError(error instanceof Error ? error.message : 'We could not check your name. Please try again.')
@@ -135,7 +148,7 @@ function App() {
         method: 'POST',
         // text/plain keeps this request simple so Apps Script does not need an OPTIONS preflight.
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ name, status, partySize: 1 }),
+        body: JSON.stringify({ name, status, partySize: 1, sheet: rsvpSheet }),
       })
       const result = await response.json() as { ok?: boolean; error?: string }
 
@@ -381,14 +394,97 @@ function App() {
         >
           Entourage
         </motion.h2>
+        <motion.div
+          className="w-full max-w-[46rem] text-center"
+          variants={reducedMotion ? stillEntrance : entrance}
+        >
+          <h3 className="m-0 font-serif text-[clamp(1rem,2.5vw,1.25rem)] font-normal italic text-[#789092]">Principal Sponsors of Honor</h3>
+          <div className="mt-7 grid grid-cols-2 gap-10 max-[520px]:mt-5 max-[520px]:gap-4">
+            <div>
+              <p className="m-0 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Best Man</p>
+              <p className="mt-2 text-[.9rem] uppercase tracking-[.08em] text-[#617b7e] max-[520px]:text-[.67rem]">Raymond R. Bagongon</p>
+            </div>
+            <div>
+              <p className="m-0 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Maid of Honor</p>
+              <p className="mt-2 text-[.9rem] uppercase tracking-[.08em] text-[#617b7e] max-[520px]:text-[.67rem]">Janelle Macaranas</p>
+            </div>
+          </div>
+        </motion.div>
+        <div className="my-8 h-px w-[90%] bg-[#d8edf0] max-[520px]:my-6" aria-hidden="true" />
+        <motion.div
+          className="grid w-full max-w-[46rem] grid-cols-2 gap-10 text-center max-[520px]:gap-4"
+          variants={reducedMotion ? stillEntrance : entrance}
+        >
+          <div>
+            <p className="m-0 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Groomsmen</p>
+            <div className="mx-auto my-4 h-px w-16 bg-[#a0e0ef] max-[520px]:my-3 max-[520px]:w-12" aria-hidden="true" />
+            <div className="space-y-3 max-[520px]:space-y-2">
+              {groomsmen.map((name) => (
+                <p className="m-0 text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]" key={name}>{name}</p>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="m-0 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Bridesmaids</p>
+            <div className="mx-auto my-4 h-px w-16 bg-[#a0e0ef] max-[520px]:my-3 max-[520px]:w-12" aria-hidden="true" />
+            <div className="space-y-3 max-[520px]:space-y-2">
+              {bridesmaids.map((name) => (
+                <p className="m-0 text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]" key={name}>{name}</p>
+              ))}
+            </div>
+          </div>
+        </motion.div>
+        <div className="my-8 h-px w-[90%] bg-[#d8edf0] max-[520px]:my-6" aria-hidden="true" />
+        <motion.div
+          className="w-full max-w-[46rem] text-center"
+          variants={reducedMotion ? stillEntrance : entrance}
+        >
+          <p className="m-0 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Flower Girls</p>
+          <div className="mx-auto mt-4 space-y-3 max-[520px]:mt-3 max-[520px]:space-y-2">
+            {flowerGirls.map((name) => (
+              <p className="m-0 text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]" key={name}>{name}</p>
+            ))}
+          </div>
+        </motion.div>
+        <div className="my-8 h-px w-[90%] bg-[#b9dfe6] max-[520px]:my-6" aria-hidden="true" />
+        <motion.div
+          className="w-full max-w-[46rem] text-center"
+          variants={reducedMotion ? stillEntrance : entrance}
+        >
+          <h3 className="m-0 font-serif text-[clamp(1rem,2.5vw,1.25rem)] font-normal italic text-[#789092]">Secondary Sponsors</h3>
+          <div className="mt-7 space-y-6 max-[520px]:mt-5 max-[520px]:space-y-5">
+            <div>
+              <p className="m-0 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Candle Sponsors</p>
+              <div className="mt-3 grid grid-cols-2 gap-3 max-[520px]:mt-2 max-[520px]:gap-2">
+                <p className="m-0 text-right text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]">Rezelda E. Mirabel</p>
+                <p className="m-0 text-left text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]">Ednel J. Mirabel</p>
+              </div>
+            </div>
+            <div>
+              <p className="m-0 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Veil Sponsors</p>
+              <div className="mt-3 grid grid-cols-2 gap-3 max-[520px]:mt-2 max-[520px]:gap-2">
+                <p className="m-0 text-right text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]">Levy Manlaran</p>
+                <p className="m-0 text-left text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]">Alfredo Manlaran</p>
+              </div>
+            </div>
+            <div>
+              <p className="m-0 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Chord Sponsors</p>
+              <div className="mt-3 grid grid-cols-2 gap-3 max-[520px]:mt-2 max-[520px]:gap-2">
+                <p className="m-0 text-right text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]">Lavernie M. Marban</p>
+                <p className="m-0 text-left text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]">Marc Van T. Marban</p>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+        <div className="my-8 h-px w-[90%] bg-[#b9dfe6] max-[520px]:my-6" aria-hidden="true" />
         <motion.p
-          className="mt-5 font-serif text-[clamp(1rem,2.5vw,1.3rem)] italic text-[#789092]"
+          className="font-serif text-[clamp(1rem,2.5vw,1.3rem)] italic text-[#789092]"
           variants={reducedMotion ? stillEntrance : entrance}
         >
           Parents of the Couple
         </motion.p>
         <motion.div
-          className="mt-10 grid w-full max-w-[46rem] grid-cols-2 gap-12 text-center max-[520px]:mt-8 max-[520px]:gap-5"
+          className="mt-8 grid w-full max-w-[46rem] grid-cols-2 gap-12 text-center max-[520px]:mt-6 max-[520px]:gap-5"
           variants={reducedMotion ? stillEntrance : entrance}
         >
           <div>
@@ -425,98 +521,6 @@ function App() {
           className="w-full max-w-[46rem] text-center"
           variants={reducedMotion ? stillEntrance : entrance}
         >
-          <h3 className="m-0 font-serif text-[clamp(1rem,2.5vw,1.25rem)] font-normal italic text-[#789092]">Principal Sponsors of Honor</h3>
-          <div className="mt-7 grid grid-cols-2 gap-10 max-[520px]:mt-5 max-[520px]:gap-4">
-            <div>
-              <p className="m-0 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Best Man</p>
-              <p className="mt-2 text-[.9rem] uppercase tracking-[.08em] text-[#617b7e] max-[520px]:text-[.67rem]">Raymond R. Bagongon</p>
-            </div>
-            <div>
-              <p className="m-0 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Maid of Honor</p>
-              <p className="mt-2 text-[.9rem] uppercase tracking-[.08em] text-[#617b7e] max-[520px]:text-[.67rem]">Janelle Macaranas</p>
-            </div>
-          </div>
-        </motion.div>
-        <div className="my-8 h-px w-[90%] bg-[#d8edf0] max-[520px]:my-6" aria-hidden="true" />
-        <motion.div
-          className="grid w-full max-w-[46rem] grid-cols-2 gap-10 text-center max-[520px]:gap-4"
-          variants={reducedMotion ? stillEntrance : entrance}
-        >
-          <div>
-            <p className="m-0 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Groomsmen</p>
-            <div className="mx-auto my-4 h-px w-16 bg-[#a0e0ef] max-[520px]:my-3 max-[520px]:w-12" aria-hidden="true" />
-            <div className="space-y-3 max-[520px]:space-y-2">
-              {groomsmen.map((name) => (
-                <p className="m-0 text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]" key={name}>{name}</p>
-              ))}
-            </div>
-            <div className="mx-auto my-5 h-px w-20 bg-[#d8edf0] max-[520px]:my-4 max-[520px]:w-14" aria-hidden="true" />
-            <p className="m-0 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Bearers</p>
-            <div className="mt-3 space-y-3 max-[520px]:space-y-2">
-              {ringBearers.map((name) => (
-                <p className="m-0 text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]" key={name}>{name}</p>
-              ))}
-            </div>
-          </div>
-          <div>
-            <p className="m-0 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Bridesmaids</p>
-            <div className="mx-auto my-4 h-px w-16 bg-[#a0e0ef] max-[520px]:my-3 max-[520px]:w-12" aria-hidden="true" />
-            <div className="space-y-3 max-[520px]:space-y-2">
-              {bridesmaids.map((name) => (
-                <p className="m-0 text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]" key={name}>{name}</p>
-              ))}
-            </div>
-            <div className="mx-auto my-5 h-px w-20 bg-[#d8edf0] max-[520px]:my-4 max-[520px]:w-14" aria-hidden="true" />
-            <p className="m-0 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Flower Girls</p>
-            <div className="mt-3 space-y-3 max-[520px]:space-y-2">
-              {flowerGirls.map((name) => (
-                <p className="m-0 text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]" key={name}>{name}</p>
-              ))}
-            </div>
-          </div>
-        </motion.div>
-        <motion.div
-          className="w-full max-w-[46rem] text-center"
-          variants={reducedMotion ? stillEntrance : entrance}
-        >
-          <p className="m-0 mt-6 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Here Comes the Bride</p>
-          <p className="mt-3 text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:mt-2 max-[520px]:text-[.58rem]">Everlyn Encio</p>
-        </motion.div>
-        <div className="my-8 h-px w-[90%] bg-[#b9dfe6] max-[520px]:my-6" aria-hidden="true" />
-        <motion.div
-          className="w-full max-w-[46rem] text-center"
-          variants={reducedMotion ? stillEntrance : entrance}
-        >
-          <h3 className="m-0 font-serif text-[clamp(1rem,2.5vw,1.25rem)] font-normal italic text-[#789092]">Secondary Sponsors</h3>
-          <div className="mt-7 space-y-6 max-[520px]:mt-5 max-[520px]:space-y-5">
-            <div>
-              <p className="m-0 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Candle Sponsors</p>
-              <div className="mt-3 grid grid-cols-2 gap-3 max-[520px]:mt-2 max-[520px]:gap-2">
-                <p className="m-0 text-right text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]">Rezelda E. Mirabel</p>
-                <p className="m-0 text-left text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]">Ednel J. Mirabel</p>
-              </div>
-            </div>
-            <div>
-              <p className="m-0 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Veil Sponsors</p>
-              <div className="mt-3 grid grid-cols-2 gap-3 max-[520px]:mt-2 max-[520px]:gap-2">
-                <p className="m-0 text-right text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]">Levy Manlaran</p>
-                <p className="m-0 text-left text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]">Alfredo Manlaran</p>
-              </div>
-            </div>
-            <div>
-              <p className="m-0 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Chord Sponsors</p>
-              <div className="mt-3 grid grid-cols-2 gap-3 max-[520px]:mt-2 max-[520px]:gap-2">
-                <p className="m-0 text-right text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]">Lavernie M. Marban</p>
-                <p className="m-0 text-left text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]">Marc Van T. Marban</p>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-        <div className="my-10 h-px w-[90%] bg-[#b9dfe6] max-[520px]:my-8" aria-hidden="true" />
-        <motion.div
-          className="w-full max-w-[46rem] text-center"
-          variants={reducedMotion ? stillEntrance : entrance}
-        >
           <h3 className="m-0 font-serif text-[clamp(1rem,2.5vw,1.25rem)] font-normal italic text-[#789092]">Principal Sponsors</h3>
           <div className="mt-7 w-full space-y-3 max-[520px]:mt-5 max-[520px]:space-y-2">
             {principalSponsors.map(([mr, mrs]) => (
@@ -527,7 +531,38 @@ function App() {
             ))}
           </div>
         </motion.div>
-        <div className="my-10 h-px w-[90%] bg-[#b9dfe6] max-[520px]:my-8" aria-hidden="true" />
+        <div className="my-8 h-px w-[90%] bg-[#d8edf0] max-[520px]:my-6" aria-hidden="true" />
+        <motion.div
+          className="w-full max-w-[46rem] text-center"
+          variants={reducedMotion ? stillEntrance : entrance}
+        >
+          <p className="m-0 mt-4 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Bible Bearer</p>
+          <div className="max-[520px]:mt-3 max-[520px]:space-y-2">
+            {bibleBearer.map((name) => (
+              <p className="m-0 text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]" key={name}>{name}</p>
+            ))}
+          </div>
+          <p className="m-0 mt-4 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Ring Bearer</p>
+          <div className="max-[520px]:mt-3 max-[520px]:space-y-2">
+            {ringBearers.map((name) => (
+              <p className="m-0 text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]" key={name}>{name}</p>
+            ))}
+          </div>
+          <p className="m-0 mt-4 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Coin Bearer</p>
+          <div className="max-[520px]:mt-3 max-[520px]:space-y-2">
+            {coinBearer.map((name) => (
+              <p className="m-0 text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]" key={name}>{name}</p>
+            ))}
+          </div>
+        </motion.div>
+        <motion.div
+          className="w-full max-w-[46rem] text-center"
+          variants={reducedMotion ? stillEntrance : entrance}
+        >
+          <p className="m-0 mt-6 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Here Comes the Bride</p>
+          <p className="mt-3 text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:mt-2 max-[520px]:text-[.58rem]">Everlyn Encio</p>
+        </motion.div>
+        <div className="my-8 h-px w-[90%] bg-[#b9dfe6] max-[520px]:my-6" aria-hidden="true" />
         <motion.section
           className="w-full max-w-[52rem] text-center max-[520px]:-mx-5 max-[520px]:w-[calc(100%+2.5rem)] max-[520px]:max-w-none"
           aria-labelledby="gift-guides-title"
@@ -609,6 +644,7 @@ function App() {
               value={rsvpName}
               onChange={(event) => {
                 setRsvpName(event.target.value)
+                setRsvpSheet(null)
                 if (rsvpStep !== 'name') {
                   setRsvpStep('name')
                   setRsvpError('')
@@ -635,9 +671,9 @@ function App() {
               >
                 <h4 className="m-0 font-serif text-[1.25rem] font-normal italic text-[#50686a]">Your name is in the guest list!</h4>
                 <p className="mt-3 font-serif text-[.95rem] leading-[1.6] text-[#617b7e]">Please let us know if you will be joining us personally.</p>
-                <div className="mt-5 flex flex-col gap-3">
+                <div className="mt-5 grid grid-cols-2 gap-3">
                   <button
-                    className="rounded-[10px] border border-[#75bf9a] bg-[#b7e1cd] px-4 py-3 text-[.72rem] uppercase tracking-[.1em] text-[#315f4a] transition hover:bg-[#9fd5b9] focus-visible:outline-2 focus-visible:outline-[#68afbf] focus-visible:outline-offset-4 disabled:cursor-wait disabled:opacity-60"
+                    className="rounded-[10px] border border-[#75bf9a] bg-[#b7e1cd] px-2 py-3 text-[.72rem] uppercase tracking-[.1em] text-[#315f4a] transition hover:bg-[#9fd5b9] focus-visible:outline-2 focus-visible:outline-[#68afbf] focus-visible:outline-offset-4 disabled:cursor-wait disabled:opacity-60"
                     type="button"
                     disabled={rsvpSubmitting}
                     onClick={() => submitRsvp('Attending')}
@@ -645,7 +681,7 @@ function App() {
                     {rsvpSubmitting ? 'Saving...' : 'Will Attend Personally'}
                   </button>
                   <button
-                    className="rounded-[10px] border border-[#d99b9b] bg-[#f4cccc] px-4 py-3 text-[.72rem] uppercase tracking-[.1em] text-[#7a3f3f] transition hover:bg-[#edb8b8] focus-visible:outline-2 focus-visible:outline-[#68afbf] focus-visible:outline-offset-4 disabled:cursor-wait disabled:opacity-60"
+                    className="rounded-[10px] border border-[#d99b9b] bg-[#f4cccc] px-2 py-3 text-[.72rem] uppercase tracking-[.1em] text-[#7a3f3f] transition hover:bg-[#edb8b8] focus-visible:outline-2 focus-visible:outline-[#68afbf] focus-visible:outline-offset-4 disabled:cursor-wait disabled:opacity-60"
                     type="button"
                     disabled={rsvpSubmitting}
                     onClick={() => submitRsvp('Not Attending')}

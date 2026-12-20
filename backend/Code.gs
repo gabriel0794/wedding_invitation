@@ -1,5 +1,5 @@
 /**
- * Wedding invitation backend for the SPECIAL GUEST list.
+ * Wedding invitation backend for the SPECIAL GUEST and GUEST lists.
  *
  * This project is intended to be pasted into a Google Apps Script project
  * attached to the special-guest spreadsheet, or deployed as a standalone
@@ -8,8 +8,9 @@
 
 const CONFIG = Object.freeze({
   spreadsheetId: '1mV4yBuQfrYz2m2j7LjSNeuvpi9BVauQDWfm0sihg69w',
-  // The shared spreadsheet's gid=0 tab is named "Sheet1" and contains the list.
-  sheetName: 'Sheet1',
+  // Both guest lists are tabs in the same spreadsheet.
+  specialGuestSheetName: 'Sheet1',
+  guestSheetName: 'Guests',
   headerRow: 1,
   // Change this to false if you later want the public API to return guest data.
   allowGuestListEndpoint: false,
@@ -33,11 +34,20 @@ const STATUS_COLORS = Object.freeze({
  * It creates the dedicated tab and preserves any existing values.
  */
 function setupSpecialGuestSheet() {
+  return setupGuestSheet_(CONFIG.specialGuestSheetName);
+}
+
+/** Run this once to add the RSVP columns to the regular Guests tab. */
+function setupGuestSheet() {
+  return setupGuestSheet_(CONFIG.guestSheetName);
+}
+
+function setupGuestSheet_(sheetName) {
   const spreadsheet = getSpreadsheet_();
-  let sheet = spreadsheet.getSheetByName(CONFIG.sheetName);
+  let sheet = spreadsheet.getSheetByName(sheetName);
 
   if (!sheet) {
-    sheet = spreadsheet.insertSheet(CONFIG.sheetName);
+    sheet = spreadsheet.insertSheet(sheetName);
   }
 
   const currentHeaders = sheet
@@ -62,7 +72,7 @@ function setupSpecialGuestSheet() {
   sheet.setFrozenRows(CONFIG.headerRow);
   sheet.getRange(CONFIG.headerRow, 1, 1, sheet.getLastColumn()).setFontWeight('bold');
   colorGuestRows_(sheet);
-  return jsonResponse_({ ok: true, sheetName: CONFIG.sheetName, headers: getHeaders_(sheet) });
+  return jsonResponse_({ ok: true, sheetName, headers: getHeaders_(sheet) });
 }
 
 /**
@@ -72,7 +82,7 @@ function setupSpecialGuestSheet() {
 function onEdit(event) {
   if (!event || !event.range) return;
   const sheet = event.range.getSheet();
-  if (sheet.getName() !== CONFIG.sheetName || event.range.getRow() <= CONFIG.headerRow) return;
+  if (![CONFIG.specialGuestSheetName, CONFIG.guestSheetName].includes(sheet.getName()) || event.range.getRow() <= CONFIG.headerRow) return;
   colorGuestRow_(sheet, event.range.getRow());
 }
 
@@ -83,11 +93,11 @@ function doGet(event) {
     const action = String(params.action || 'health').toLowerCase();
 
     if (action === 'health') {
-      return jsonResponse_({ ok: true, service: 'wedding-invite-special-guests' });
+      return jsonResponse_({ ok: true, service: 'wedding-invite-guests' });
     }
 
     if (action === 'guest' || action === 'lookup') {
-      return jsonResponse_(lookupGuest_(params.name));
+      return jsonResponse_(lookupGuest_(params.name, params.sheet));
     }
 
     if (action === 'guests' && CONFIG.allowGuestListEndpoint) {
@@ -113,12 +123,12 @@ function doPost(event) {
       return jsonResponse_({ ok: false, error: 'Name is required.' });
     }
 
-    const guest = lookupGuest_(name);
+    const guest = lookupGuest_(name, payload.sheet);
     if (!guest.found) {
-      return jsonResponse_({ ok: false, error: 'That name is not on the special guest list.' });
+      return jsonResponse_({ ok: false, error: 'That name is not on the selected guest list.' });
     }
 
-    const sheet = getGuestSheet_();
+    const sheet = getGuestSheet_(guest.sheetName);
     const columns = getColumnMap_(getHeaders_(sheet));
     const row = guest.row;
     const values = sheet.getRange(row, 1, 1, sheet.getLastColumn()).getValues()[0];
@@ -136,31 +146,36 @@ function doPost(event) {
   }
 }
 
-function lookupGuest_(name) {
+function lookupGuest_(name, sheetName) {
   const requestedName = cleanString_(name);
   if (!requestedName) return { ok: false, found: false, error: 'Name is required.' };
 
-  const sheet = getGuestSheet_();
-  const headers = getHeaders_(sheet);
-  const columns = getColumnMap_(headers);
-  if (!columns.name) throw new Error('The sheet needs a "Guest Name" or "Name" column.');
-
-  const lastRow = sheet.getLastRow();
-  if (lastRow <= CONFIG.headerRow) return { ok: true, found: false };
-
-  const rows = sheet.getRange(CONFIG.headerRow + 1, 1, lastRow - CONFIG.headerRow, sheet.getLastColumn()).getValues();
   const normalizedRequested = normalizeName_(requestedName);
+  const sheetNames = getSheetNames_(sheetName);
 
-  for (let index = 0; index < rows.length; index += 1) {
-    const guestName = cleanString_(rows[index][columns.name - 1]);
-    if (guestName && normalizeName_(guestName) === normalizedRequested) {
-      return {
-        ok: true,
-        found: true,
-        row: index + CONFIG.headerRow + 1,
-        name: guestName,
-        status: columns.status ? cleanString_(rows[index][columns.status - 1]) : '',
-      };
+  for (let sheetIndex = 0; sheetIndex < sheetNames.length; sheetIndex += 1) {
+    const selectedSheetName = sheetNames[sheetIndex];
+    const sheet = getGuestSheet_(selectedSheetName);
+    const headers = getHeaders_(sheet);
+    const columns = getColumnMap_(headers);
+    if (!columns.name) throw new Error('The sheet needs a "Guest Name" or "Name" column.');
+
+    const lastRow = sheet.getLastRow();
+    if (lastRow <= CONFIG.headerRow) continue;
+
+    const rows = sheet.getRange(CONFIG.headerRow + 1, 1, lastRow - CONFIG.headerRow, sheet.getLastColumn()).getValues();
+    for (let index = 0; index < rows.length; index += 1) {
+      const guestName = cleanString_(rows[index][columns.name - 1]);
+      if (guestName && normalizeName_(guestName) === normalizedRequested) {
+        return {
+          ok: true,
+          found: true,
+          row: index + CONFIG.headerRow + 1,
+          name: guestName,
+          sheetName: selectedSheetName,
+          status: columns.status ? cleanString_(rows[index][columns.status - 1]) : '',
+        };
+      }
     }
   }
 
@@ -168,7 +183,7 @@ function lookupGuest_(name) {
 }
 
 function readGuests_() {
-  const sheet = getGuestSheet_();
+  const sheet = getGuestSheet_(CONFIG.specialGuestSheetName);
   const headers = getHeaders_(sheet);
   const columns = getColumnMap_(headers);
   if (!columns.name || sheet.getLastRow() <= CONFIG.headerRow) return [];
@@ -211,10 +226,17 @@ function getSpreadsheet_() {
   return SpreadsheetApp.openById(CONFIG.spreadsheetId);
 }
 
-function getGuestSheet_() {
-  const sheet = getSpreadsheet_().getSheetByName(CONFIG.sheetName);
-  if (!sheet) throw new Error('Missing "' + CONFIG.sheetName + '" sheet. Run setupSpecialGuestSheet() first.');
+function getGuestSheet_(sheetName) {
+  const sheet = getSpreadsheet_().getSheetByName(sheetName);
+  if (!sheet) throw new Error('Missing "' + sheetName + '" sheet. Run the appropriate setup function first.');
   return sheet;
+}
+
+function getSheetNames_(value) {
+  const normalized = cleanString_(value).toLocaleLowerCase();
+  if (normalized === 'guest' || normalized === 'guests') return [CONFIG.guestSheetName];
+  if (normalized === 'special' || normalized === 'special guest' || normalized === 'specialguests') return [CONFIG.specialGuestSheetName];
+  return [CONFIG.specialGuestSheetName, CONFIG.guestSheetName];
 }
 
 function getHeaders_(sheet) {
