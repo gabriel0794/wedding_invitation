@@ -371,7 +371,7 @@ function App() {
           className="mt-9 max-w-[36rem] font-serif text-[clamp(1rem,2.4vw,1.2rem)] italic leading-[1.7] text-[#617b7e] max-[520px]:mt-7 max-[520px]:text-[.95rem]"
           variants={reducedMotion ? stillEntrance : entrance}
         >
-          Wear your best attire in blue, Formal, Semi-Formal, or Smart Casual — your choice. Either way, we are already happy that you are attending our biggest day.
+          Wear your best attire in blue—formal, semi-formal, or smart casual, your choice. Either way, we are already happy that you are attending our biggest day.
         </motion.p>
       </motion.section>
       <motion.section
