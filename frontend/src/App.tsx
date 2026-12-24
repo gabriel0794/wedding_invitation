@@ -27,8 +27,8 @@ const calendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE
 const principalSponsors = [
   ['Ptr. David Mark Pestaño', 'Roxanne Sarah Pestaño'], ['Aron Montalan', 'Kathleen Montalan'],
   ['Nino Mana-ay', 'Jerica Hayo'], ['Dr. Randy Barro', 'Gretchen Barro'],
-  ['Narciso Bagongon', 'Myrna Bagongon'], ['Genrose Narvaza', 'Angelina Barro'],
-  ['Anthonio Lacar', 'Suzarie E. Lacar'], ['Sarmelito Salicubay', 'Charmy Fe Salicubay'],
+  ['Narciso Bagongon', 'Myrna Bagongon'], ['Generose Narvaza', 'Angelina Barro'],
+  ['Ptr. Anthonio Lacar', 'Min. Suzarie E. Lacar'], ['Sarmelito Salicubay', 'Charmy Fe Salicubay'],
   ['Arnold Edusma', 'Arlyn Edusma'], ['Ptr. Apolinar Israel Jr', 'Eleanor Israel'],
   ['Giovani Saloma', 'Kathyrine Saloma'], ['Darwin Doble', 'Charlin Doble'],
   ['Rammi Barro', 'Maricel Barro'], ['Jorge Lumagod', 'Rowena Lumagod'],
@@ -42,7 +42,7 @@ const groomsmen = [
   'Elje M. Paculba', 'Reymond A. Ranque', 'Paul Joseph B. Baanan',
   'Iñigo V. Doble', 'Jomar E. Doble', 'Jason Venz E. Doble',
 ]
-const ringBearers = ['Gamaliel Davie Pestano']
+const ringBearers = ['Gamaliel David Pestano']
 const bibleBearer=['Zedekiah Zion Pestano']
 const coinBearer= ['Zhed Doble']
 const flowerGirls = ['Zafirah Zoey Doble', 'Hannah Elisha L. Lira', 'Zoey Gail Pimentel']
