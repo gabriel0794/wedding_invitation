@@ -273,7 +273,11 @@ function cleanString_(value) {
 }
 
 function normalizeName_(value) {
-  return cleanString_(value).toLocaleLowerCase().replace(/\s+/g, ' ');
+  return cleanString_(value)
+    .toLocaleLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ');
 }
 
 function jsonResponse_(body) {

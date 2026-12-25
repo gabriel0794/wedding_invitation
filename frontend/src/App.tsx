@@ -42,8 +42,8 @@ const groomsmen = [
   'Elje M. Paculba', 'Reymond A. Ranque', 'Paul Joseph B. Baanan',
   'Iñigo V. Doble', 'Jomar E. Doble', 'Jason Venz E. Doble',
 ]
-const ringBearers = ['Gamaliel David Pestano']
-const bibleBearer=['Zedekiah Zion Pestano']
+const ringBearers = ['Gamaliel David Pestaño']
+const bibleBearer=['Zedekiah Zion Pestaño']
 const coinBearer= ['Zhed Doble']
 const flowerGirls = ['Zafirah Zoey Doble', 'Hannah Elisha L. Lira', 'Zoey Gail Pimentel']
 
