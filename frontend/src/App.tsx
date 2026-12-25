@@ -471,7 +471,7 @@ function App() {
               <p className="m-0 text-[.7rem] uppercase tracking-[.16em] text-[#75aeb8] max-[520px]:text-[.55rem]">Chord Sponsors</p>
               <div className="mt-3 grid grid-cols-2 gap-3 max-[520px]:mt-2 max-[520px]:gap-2">
                 <p className="m-0 text-right text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]">Lavernie M. Marban</p>
-                <p className="m-0 text-left text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]">Marc Van T. Marban</p>
+                <p className="m-0 text-left text-[.78rem] uppercase tracking-[.06em] text-[#617b7e] max-[520px]:text-[.58rem]">Van T. Marban</p>
               </div>
             </div>
           </div>
